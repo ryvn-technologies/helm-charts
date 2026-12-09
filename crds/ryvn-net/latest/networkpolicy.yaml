@@ -22,7 +22,10 @@ spec:
     - jsonPath: .status.conditions[?(@.type=="Accepted")].status
       name: Accepted
       type: string
-    - jsonPath: .status.conditions[?(@.type=="Accepted")].reason
+    - jsonPath: .status.conditions[?(@.type=="Enforced")].status
+      name: Enforced
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Enforced")].reason
       name: Reason
       type: string
     - jsonPath: .metadata.creationTimestamp
@@ -32,9 +35,9 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          NetworkPolicy is the Ryvn Network Policy (networking.ryvn.app), not the
-          Kubernetes networking.k8s.io NetworkPolicy. It describes the egress traffic
-          allowed from a set of pods in its namespace.
+          NetworkPolicy in networking.ryvn.app is not the Kubernetes networking.k8s.io
+          NetworkPolicy. It describes the egress traffic allowed from a set of pods in
+          its namespace.
           More info: https://ryvn.ai/docs/networking/network-policy
         properties:
           apiVersion:
@@ -407,12 +410,13 @@ spec:
             - podSelector
             type: object
           status:
-            description: NetworkPolicyStatus is the observed state, written by Ryvn.
+            description: NetworkPolicyStatus is the observed state of the policy.
             properties:
               conditions:
                 description: |-
                   Conditions holds Accepted, which is True when the policy is valid and this
-                  cluster can enforce every rule.
+                  cluster can enforce every rule, and Enforced, which is True when this
+                  version of the policy is in effect.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -473,9 +477,9 @@ spec:
                 - type
                 x-kubernetes-list-type: map
                 x-kubernetes-validations:
-                - message: condition reason must be one of the recognized Ryvn NetworkPolicy
+                - message: condition reason must be one of the recognized NetworkPolicy
                     reasons
-                  rule: self.all(c, c.reason in ['Accepted','Invalid'])
+                  rule: self.all(c, c.reason in ['Accepted','Invalid','Enforced','Pending','EnforcementUnavailable'])
               observedGeneration:
                 description: ObservedGeneration is the metadata.generation the conditions
                   describe.
