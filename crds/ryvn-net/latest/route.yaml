@@ -60,11 +60,8 @@ spec:
             properties:
               domains:
                 description: |-
-                  Domains lists the hostnames this Route serves. At least one is required.
-                  Names in the environment's public domain use the public network. Names
-                  in its internal domain use the internal network. Custom domains use the
-                  public network when spec.exposure includes "public", or the internal
-                  network otherwise.
+                  Domains lists the hostnames to serve. Specify at least one managed or custom
+                  hostname available on the selected network.
                 items:
                   maxLength: 253
                   minLength: 1
@@ -75,10 +72,8 @@ spec:
                 default:
                 - internal
                 description: |-
-                  Exposure lists the networks this Route is served on: "public" is the
-                  internet, "internal" is the environment's private network. Every
-                  hostname in domains must belong to a listed network. Defaults to
-                  [internal].
+                  Exposure selects one network for all hostnames. Use [public] or [internal] (default).
+                  To serve both networks, create two Routes with different hostnames.
                 items:
                   description: Exposure is a network a Route is served on.
                   enum:
