@@ -291,7 +291,7 @@ spec:
                   rule: has(self.externalAuth)
               tls:
                 description: |-
-                  TLS passes encrypted connections directly to the backend when configured.
+                  TLS configures how the Route handles encrypted connections.
                   Omit it to use HTTP routing and Ryvn-managed TLS.
                 properties:
                   mode:
@@ -300,30 +300,49 @@ spec:
                     enum:
                     - passthrough
                     type: string
-                required:
-                - mode
+                  secretRef:
+                    description: SecretRef names the TLS Secret for all custom domains
+                      on this Route.
+                    properties:
+                      name:
+                        description: Name of the TLS Secret.
+                        maxLength: 253
+                        pattern: ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$
+                        type: string
+                      namespace:
+                        description: Namespace of the Secret. Omit it to use the Route's
+                          namespace.
+                        maxLength: 63
+                        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                        type: string
+                    required:
+                    - name
+                    type: object
                 type: object
+                x-kubernetes-validations:
+                - message: Specify exactly one of mode and secretRef.
+                  rule: has(self.mode) != has(self.secretRef)
             required:
             - rules
             type: object
             x-kubernetes-validations:
             - message: A passthrough Route can have only one domain.
-              rule: '!has(self.tls) || self.tls.mode != ''passthrough'' || !has(self.domains)
-                || size(self.domains) <= 1'
+              rule: '!has(self.tls) || !has(self.tls.mode) || self.tls.mode != ''passthrough''
+                || !has(self.domains) || size(self.domains) <= 1'
             - message: TLS passthrough requires exactly one rule.
-              rule: '!has(self.tls) || self.tls.mode != ''passthrough'' || size(self.rules)
-                == 1'
+              rule: '!has(self.tls) || !has(self.tls.mode) || self.tls.mode != ''passthrough''
+                || size(self.rules) == 1'
             - message: TLS passthrough does not support paths or rewrites. Remove
                 path and replacePrefix.
-              rule: '!has(self.tls) || self.tls.mode != ''passthrough'' || self.rules.all(r,
-                !has(r.path) && !has(r.replacePrefix))'
+              rule: '!has(self.tls) || !has(self.tls.mode) || self.tls.mode != ''passthrough''
+                || self.rules.all(r, !has(r.path) && !has(r.replacePrefix))'
             - message: TLS passthrough does not support request timeouts. Remove timeouts.
-              rule: '!has(self.tls) || self.tls.mode != ''passthrough'' || self.rules.all(r,
-                !has(r.timeouts))'
+              rule: '!has(self.tls) || !has(self.tls.mode) || self.tls.mode != ''passthrough''
+                || self.rules.all(r, !has(r.timeouts))'
             - message: TLS passthrough does not support externalAuth. Remove security.externalAuth
                 or tls.
-              rule: '!has(self.tls) || self.tls.mode != ''passthrough'' || !has(self.security)
-                || !has(self.security.externalAuth)'
+              rule: '!has(self.tls) || !has(self.tls.mode) || self.tls.mode != ''passthrough''
+                || !has(self.security) || !has(self.security.externalAuth)'
           status:
             description: |-
               Status is the observed state of a Route, written for the application owner:
@@ -410,20 +429,47 @@ spec:
                             being valid.
                           format: date-time
                           type: string
+                        fingerprint:
+                          description: Fingerprint is the SHA-256 fingerprint of the
+                            selected leaf certificate.
+                          type: string
                         issuedAt:
                           description: IssuedAt is when the current certificate became
                             valid.
                           format: date-time
                           type: string
+                        message:
+                          description: Message explains what Ryvn is waiting for or
+                            what you need to fix.
+                          type: string
+                        reason:
+                          description: |-
+                            Reason tells you why the requested certificate isn't in use yet.
+                            Another certificate may still be serving traffic.
+                          enum:
+                          - Waiting
+                          - Rejected
+                          type: string
                         renewsAt:
                           description: RenewsAt is when Ryvn will renew the certificate.
                           format: date-time
                           type: string
+                        secretName:
+                          description: SecretName is the name of the Secret you chose
+                            for this domain.
+                          type: string
                         serving:
                           description: |-
-                            Serving is unset until the public gateway reports a verdict; false means
+                            Serving is unset until the gateway reports a verdict; false means
                             it rejected the certificate.
                           type: boolean
+                        source:
+                          description: Source tells you where the certificate comes
+                            from.
+                          enum:
+                          - ryvn
+                          - domain
+                          type: string
                         status:
                           description: Status is where issuance currently stands.
                           enum:
